@@ -1,0 +1,101 @@
+-- MUSIC MART
+-- 1. Top bài hát theo tuần / tháng / all-time  (có bộ lọc)
+CREATE TABLE dm_music.music_top_songs (
+    period_type     VARCHAR(10) NOT NULL,   -- 'week' | 'month' | 'all'
+    period_value    VARCHAR(10) NOT NULL,   -- 'YYYY-Www' | 'YYYY-MM' | 'all'
+    rank            SMALLINT    NOT NULL,
+    song_id         INTEGER     NOT NULL,
+    song_title      VARCHAR(255),
+    artist_id       INTEGER,
+    artist_name     VARCHAR(255),
+    genre_id        INTEGER,
+    genre_name      VARCHAR(100),
+    play_count      INTEGER     DEFAULT 0,
+    unique_listeners INTEGER    DEFAULT 0,
+    avg_completion  NUMERIC(5,2) DEFAULT 0,
+    refreshed_at    TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (period_type, period_value, rank)
+);
+
+-- 2. Top nghệ sĩ được nghe nhiều nhất
+CREATE TABLE dm_music.music_top_artists (
+    period_type     VARCHAR(10) NOT NULL,
+    period_value    VARCHAR(10) NOT NULL,
+    rank            SMALLINT    NOT NULL,
+    artist_id       INTEGER     NOT NULL,
+    artist_name     VARCHAR(255),
+    play_count      INTEGER     DEFAULT 0,
+    unique_listeners INTEGER    DEFAULT 0,
+    unique_songs    INTEGER     DEFAULT 0,
+    refreshed_at    TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (period_type, period_value, rank)
+);
+
+-- 3. Phân bố lượt nghe theo thể loại (cho pie chart)
+CREATE TABLE dm_music.music_genre_distribution (
+    period_type     VARCHAR(10) NOT NULL,
+    period_value    VARCHAR(10) NOT NULL,
+    genre_id        INTEGER     NOT NULL,
+    genre_name      VARCHAR(100),
+    play_count      INTEGER     DEFAULT 0,
+    pct_total       NUMERIC(5,2) DEFAULT 0,  -- % trong kỳ đó
+    refreshed_at    TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (period_type, period_value, genre_id)
+);
+
+-- 4. Xếp hạng album nghe nhiều nhất
+CREATE TABLE dm_music.music_top_albums (
+    period_type     VARCHAR(10) NOT NULL,
+    period_value    VARCHAR(10) NOT NULL,
+    rank            SMALLINT    NOT NULL,
+    album_id        INTEGER     NOT NULL,
+    album_title     VARCHAR(255),
+    artist_name     VARCHAR(255),
+    play_count      INTEGER     DEFAULT 0,
+    unique_listeners INTEGER    DEFAULT 0,
+    refreshed_at    TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (period_type, period_value, rank)
+);
+
+-- 5. Tốc độ tăng trưởng bài hát (tuần này vs tuần trước)
+CREATE TABLE dm_music.music_song_growth (
+    snapshot_week       CHAR(8)     NOT NULL,   -- 'YYYY-Www' (2026-W02)
+    song_id             INTEGER     NOT NULL,
+    song_title          VARCHAR(255),
+    artist_name         VARCHAR(255),
+    plays_this_week     INTEGER     DEFAULT 0,
+    plays_last_week     INTEGER     DEFAULT 0,
+    growth_pct          NUMERIC(8,2) DEFAULT 0, -- ((this-last)/last)*100
+    rank_by_growth      SMALLINT,
+    refreshed_at        TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (snapshot_week, song_id)
+);
+
+-- 6. Completion rate từng bài (all-time, cập nhật daily)
+CREATE TABLE dm_music.music_completion_rate (
+    song_id             INTEGER     PRIMARY KEY,
+    song_title          VARCHAR(255),
+    artist_name         VARCHAR(255),
+    total_plays         INTEGER     DEFAULT 0,
+    avg_completion_pct  NUMERIC(5,2) DEFAULT 0,
+    completed_plays     INTEGER     DEFAULT 0,  -- is_completed = true (count completed play)
+    refreshed_at        TIMESTAMP   DEFAULT NOW()
+);
+
+-- 7. So sánh YoY theo tháng x genre (xu hướng theo mùa)
+CREATE TABLE dm_music.music_yoy_genre (
+    genre_id            INTEGER     NOT NULL,
+    genre_name          VARCHAR(100),
+    month_num           SMALLINT    NOT NULL,   -- 1..12
+    year_current        SMALLINT    NOT NULL,
+    year_prev           SMALLINT    NOT NULL,
+    plays_current       INTEGER     DEFAULT 0,
+    plays_prev          INTEGER     DEFAULT 0,
+    yoy_growth_pct      NUMERIC(8,2) DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (genre_id, month_num, year_current)
+);
+
+-- 8. Heatmap nghe nhạc theo giờ x ngày trong tuần
+--     (đã có trong dw.agg_hourly_dow_plays, mart chỉ cần view)
+

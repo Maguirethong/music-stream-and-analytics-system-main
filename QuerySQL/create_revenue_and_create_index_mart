@@ -1,0 +1,40 @@
+-- REVENUE MART  (#26)
+-- 1. Doanh thu theo tháng (12 tháng gần nhất, cho biểu đồ cột)
+CREATE TABLE dm_revenue.rev_monthly (
+    year_month          CHAR(7)     NOT NULL,
+    plan_key            VARCHAR(20) NOT NULL,
+    payment_count       INTEGER     DEFAULT 0,
+    total_amount        NUMERIC(12,2) DEFAULT 0,
+    unique_payers       INTEGER     DEFAULT 0,
+    arpu                NUMERIC(10,2) DEFAULT 0,  -- total_amount / unique_payers
+    refreshed_at        TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (year_month, plan_key)
+);
+
+-- 2. ARPU tổng hợp theo tháng (tất cả plan gộp lại)
+CREATE TABLE dm_revenue.rev_arpu_summary (
+    year_month          CHAR(7)     PRIMARY KEY,
+    total_revenue       NUMERIC(12,2) DEFAULT 0,
+    total_premium_users INTEGER     DEFAULT 0,
+    arpu                NUMERIC(10,2) DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW()
+);
+
+
+-- ============================================================
+-- Indexes hỗ trợ query nhanh từ API
+-- ============================================================
+
+CREATE INDEX ON dm_user.user_monthly_stats (user_id, year_month);
+CREATE INDEX ON dm_user.user_top_artists   (user_id, period_type, period_value);
+CREATE INDEX ON dm_user.user_top_songs     (user_id, period_type, period_value);
+CREATE INDEX ON dm_user.user_daily_listen  (user_id, listen_date);
+
+CREATE INDEX ON dm_music.music_top_songs    (period_type, period_value);
+CREATE INDEX ON dm_music.music_song_growth  (snapshot_week, rank_by_growth);
+CREATE INDEX ON dm_music.music_yoy_genre    (genre_id, month_num);
+
+CREATE INDEX ON dm_admin.admin_daily_kpi    (kpi_date);
+CREATE INDEX ON dm_user_analytics.ua_active_users    (snapshot_date);
+CREATE INDEX ON dm_user_analytics.ua_daily_active    (activity_date);
+CREATE INDEX ON dm_revenue.rev_monthly        (year_month);

@@ -1,0 +1,255 @@
+create table users(
+	user_id         SERIAL PRIMARY KEY, 
+	email           VARCHAR(255) UNIQUE NOT NULL, 
+	password_hash   VARCHAR(255) NOT NULL, 
+	display_name    VARCHAR(100) NOT NULL, 
+	role            VARCHAR(20) NOT NULL DEFAULT 'user', 
+	plan            VARCHAR(20) NOT NULL DEFAULT 'free', 
+	is_active       BOOLEAN DEFAULT true, 
+	created_at      TIMESTAMP DEFAULT NOW(), 
+	updated_at      TIMESTAMP DEFAULT NOW(), 
+	last_login_at   TIMESTAMP
+);
+
+create table user_profiles(
+profile_id      SERIAL PRIMARY KEY,
+user_id         INTEGER UNIQUE NOT NULL REFERENCES users(user_id),
+avatar_url      VARCHAR(500),
+bio             TEXT,
+country         VARCHAR(100),
+date_of_birth   DATE,
+gender          VARCHAR(20),
+created_at      TIMESTAMP DEFAULT NOW(),
+updated_at      TIMESTAMP DEFAULT NOW()
+);
+
+create table subscriptions(
+subscription_id SERIAL PRIMARY KEY,
+user_id         INTEGER NOT NULL REFERENCES users(user_id),
+plan            VARCHAR(20) NOT NULL,
+start_date      TIMESTAMP NOT NULL,
+end_date        TIMESTAMP,
+status          VARCHAR(20) NOT NULL DEFAULT 'active',
+created_at      TIMESTAMP DEFAULT NOW()
+);
+
+create table payments(
+payment_id      SERIAL PRIMARY KEY,
+user_id         INTEGER NOT NULL REFERENCES users(user_id),
+amount          DECIMAL(10,2) NOT NULL,
+currency        VARCHAR(10) DEFAULT 'VND',
+plan            VARCHAR(20) NOT NULL,
+duration_days   INTEGER NOT NULL,
+status          VARCHAR(20) DEFAULT 'success',
+paid_at         TIMESTAMP DEFAULT NOW(),
+note            TEXT
+);
+
+create table genres(
+genre_id        SERIAL PRIMARY KEY,
+name            VARCHAR(100) UNIQUE NOT NULL,
+description     TEXT,
+created_at      TIMESTAMP DEFAULT NOW()
+);
+
+create table artists(
+artist_id       SERIAL PRIMARY KEY,
+name            VARCHAR(255) NOT NULL,
+bio             TEXT,
+image_url       VARCHAR(500),
+country         VARCHAR(100),
+is_active       BOOLEAN DEFAULT true,
+created_at      TIMESTAMP DEFAULT NOW(),
+updated_at      TIMESTAMP DEFAULT NOW()
+);
+
+create table albums(
+album_id        SERIAL PRIMARY KEY,
+title           VARCHAR(255) NOT NULL,
+artist_id       INTEGER NOT NULL REFERENCES artists(artist_id),
+cover_url       VARCHAR(500),
+release_date    DATE,
+total_tracks    INTEGER DEFAULT 0,
+description     TEXT,
+is_active       BOOLEAN DEFAULT true,
+created_at      TIMESTAMP DEFAULT NOW(),
+updated_at      TIMESTAMP DEFAULT NOW()
+);
+
+create table songs(
+song_id         SERIAL PRIMARY KEY,
+title           VARCHAR(255) NOT NULL,
+artist_id       INTEGER NOT NULL REFERENCES artists(artist_id),
+album_id        INTEGER REFERENCES albums(album_id),
+genre_id        INTEGER REFERENCES genres(genre_id),
+duration        INTEGER NOT NULL,
+file_url        VARCHAR(500) NOT NULL,
+cover_url       VARCHAR(500),
+lyrics          TEXT,
+play_count      INTEGER DEFAULT 0,
+like_count      INTEGER DEFAULT 0,
+mood            VARCHAR(50),
+language        VARCHAR(20) DEFAULT 'en',
+is_active       BOOLEAN DEFAULT true,
+release_date    DATE,
+created_at      TIMESTAMP DEFAULT NOW(),
+updated_at      TIMESTAMP DEFAULT NOW()
+);
+
+create table song_genres(
+song_id         INTEGER NOT NULL REFERENCES songs(song_id),
+genre_id        INTEGER NOT NULL REFERENCES genres(genre_id),
+PRIMARY KEY (song_id, genre_id)
+);
+
+create table play_history(
+play_id             SERIAL PRIMARY KEY,
+user_id             INTEGER NOT NULL REFERENCES users(user_id),
+song_id             INTEGER NOT NULL REFERENCES songs(song_id),
+played_at           TIMESTAMP NOT NULL DEFAULT NOW(),
+duration_played     INTEGER NOT NULL,
+is_completed        BOOLEAN,
+is_skipped          BOOLEAN,
+source              VARCHAR(50),
+device_type         VARCHAR(50) DEFAULT 'web'
+);
+
+CREATE INDEX idx_play_history_user_played
+ON play_history(user_id, played_at);
+
+CREATE INDEX idx_play_history_song_played
+ON play_history(song_id, played_at);
+
+CREATE INDEX idx_play_history_played_at
+ON play_history(played_at);
+
+create table likes(
+like_id         SERIAL PRIMARY KEY,
+user_id         INTEGER NOT NULL REFERENCES users(user_id),
+song_id         INTEGER NOT NULL REFERENCES songs(song_id),
+liked_at        TIMESTAMP DEFAULT NOW(),
+UNIQUE (user_id, song_id)
+);
+
+create index idx_likes_user_liked
+on likes(user_id, liked_at);
+
+create table follows(
+follow_id       SERIAL PRIMARY KEY,
+user_id         INTEGER NOT NULL REFERENCES users(user_id),
+artist_id       INTEGER NOT NULL REFERENCES artists(artist_id),
+followed_at     TIMESTAMP DEFAULT NOW(),
+UNIQUE (user_id, artist_id)
+);
+
+create table playlists(
+playlist_id     SERIAL PRIMARY KEY,
+user_id         INTEGER NOT NULL REFERENCES users(user_id),
+name            VARCHAR(255) NOT NULL,
+description     TEXT,
+cover_url       VARCHAR(500),
+is_public       BOOLEAN DEFAULT false,
+total_songs     INTEGER DEFAULT 0,
+total_duration  INTEGER DEFAULT 0,
+created_at      TIMESTAMP DEFAULT NOW(),
+updated_at      TIMESTAMP DEFAULT NOW()
+);
+
+create table playlist_songs(
+id              SERIAL PRIMARY KEY,
+playlist_id     INTEGER NOT NULL REFERENCES playlists(playlist_id) ON DELETE CASCADE,
+song_id         INTEGER NOT NULL REFERENCES songs(song_id),
+position        INTEGER NOT NULL,
+added_at        TIMESTAMP DEFAULT NOW(),
+UNIQUE (playlist_id, song_id)
+);
+
+create table ads(
+ad_id           SERIAL PRIMARY KEY,
+title           VARCHAR(255) NOT NULL,
+sponsor         VARCHAR(255),
+image_url       VARCHAR(500),
+target_url      VARCHAR(500),
+is_active       BOOLEAN DEFAULT true,
+start_date      DATE,
+end_date        DATE,
+created_at      TIMESTAMP DEFAULT NOW()
+);
+
+create table ad_impressions(
+impression_id   SERIAL PRIMARY KEY,
+ad_id           INTEGER NOT NULL REFERENCES ads(ad_id),
+user_id         INTEGER NOT NULL REFERENCES users(user_id),
+shown_at        TIMESTAMP DEFAULT NOW(),
+is_clicked      BOOLEAN DEFAULT false
+);
+
+create index idx_ad_impressions_shown_at
+on ad_impressions(shown_at);
+
+create index idx_ad_impressions_user_shown
+on ad_impressions(user_id, shown_at);
+
+create table etl_runs(
+run_id              SERIAL PRIMARY KEY,
+pipeline_name       VARCHAR(100) NOT NULL,
+started_at          TIMESTAMP NOT NULL,
+finished_at         TIMESTAMP,
+duration_seconds    INTEGER,
+status              VARCHAR(20) NOT NULL DEFAULT 'running',
+rows_extracted      INTEGER DEFAULT 0,
+rows_transformed    INTEGER DEFAULT 0,
+rows_loaded         INTEGER DEFAULT 0,
+rows_failed         INTEGER DEFAULT 0,
+error_message       TEXT,
+triggered_by        VARCHAR(50) DEFAULT 'manual'
+);
+
+create table etl_run_details(
+detail_id       SERIAL PRIMARY KEY,
+run_id          INTEGER NOT NULL REFERENCES etl_runs(run_id),
+stage           VARCHAR(50) NOT NULL,
+table_name      VARCHAR(100),
+started_at      TIMESTAMP,
+finished_at     TIMESTAMP,
+rows_in         INTEGER DEFAULT 0,
+rows_out        INTEGER DEFAULT 0,
+rows_error      INTEGER DEFAULT 0,
+status          VARCHAR(20),
+message         TEXT
+);
+
+ALTER TABLE users ADD CONSTRAINT users_email_unique UNIQUE (email);
+
+-- Cập nhật bảng play_history
+ALTER TABLE play_history 
+DROP CONSTRAINT play_history_song_id_fkey,
+ADD CONSTRAINT play_history_song_id_fkey FOREIGN KEY (song_id) REFERENCES songs(song_id) ON DELETE CASCADE;
+
+ALTER TABLE play_history 
+DROP CONSTRAINT play_history_user_id_fkey,
+ADD CONSTRAINT play_history_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE;
+
+-- Cập nhật bảng likes
+ALTER TABLE likes 
+DROP CONSTRAINT likes_song_id_fkey,
+ADD CONSTRAINT likes_song_id_fkey FOREIGN KEY (song_id) REFERENCES songs(song_id) ON DELETE CASCADE;
+
+ALTER TABLE likes 
+DROP CONSTRAINT likes_user_id_fkey,
+ADD CONSTRAINT likes_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE;
+
+
+
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_email_key;
+CREATE UNIQUE INDEX idx_users_email_lower ON users (LOWER(email));
+
+-- play_history: hỗ trợ truy vấn lọc theo thời gian và user
+CREATE INDEX idx_play_history_played_at_user ON play_history(played_at, user_id);
+CREATE INDEX idx_play_history_user_song_played ON play_history(user_id, song_id, played_at);
+
+-- playlist_songs: tối ưu sắp xếp và cập nhật vị trí
+CREATE INDEX idx_playlist_songs_playlist_position ON playlist_songs(playlist_id, position);
+
+-- likes: hỗ trợ đếm like theo thời gian
+CREATE INDEX idx_likes_song_liked ON likes(song_id, liked_at);

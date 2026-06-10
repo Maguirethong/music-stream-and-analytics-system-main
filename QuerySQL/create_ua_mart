@@ -1,0 +1,63 @@
+-- D. USER ANALYTICS MART  (#25)
+-- 1. DAU / WAU / MAU snapshot hàng ngày
+CREATE TABLE dm_user_analytics.ua_active_users (
+    snapshot_date       DATE        PRIMARY KEY,
+    dau                 INTEGER     DEFAULT 0,  -- active hôm đó
+    wau                 INTEGER     DEFAULT 0,  -- active trong 7 ngày qua
+    mau                 INTEGER     DEFAULT 0,  -- active trong 30 ngày qua
+    dau_mau_ratio       NUMERIC(5,4) DEFAULT 0, -- stickiness = DAU/MAU
+    refreshed_at        TIMESTAMP   DEFAULT NOW()
+);
+
+-- 2. Tỷ lệ Free vs Premium theo ngày (cho donut chart)
+CREATE TABLE dm_user_analytics.ua_plan_distribution (
+    snapshot_date       DATE        NOT NULL,
+    plan_key            VARCHAR(20) NOT NULL,
+    user_count          INTEGER     DEFAULT 0,
+    pct_total           NUMERIC(5,2) DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (snapshot_date, plan_key)
+);
+
+-- 3. User active theo ngày (cho line chart)
+CREATE TABLE dm_user_analytics.ua_daily_active (
+    activity_date       DATE        PRIMARY KEY,
+    active_users        INTEGER     DEFAULT 0,
+    free_active         INTEGER     DEFAULT 0,
+    premium_active      INTEGER     DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW()
+);
+
+-- 4. Top user nghe nhiều nhất (top 20, refresh daily)
+CREATE TABLE dm_user_analytics.ua_top_listeners (
+    rank                SMALLINT    PRIMARY KEY,
+    user_id             INTEGER     NOT NULL,
+    display_name        VARCHAR(100),
+    plan_key            VARCHAR(20),
+    plays_30d           INTEGER     DEFAULT 0,
+    listen_hours_30d    NUMERIC(8,2) DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW()
+);
+
+-- 5. Average session length theo nhóm plan
+CREATE TABLE dm_user_analytics.ua_avg_session (
+    snapshot_date       DATE        NOT NULL,
+    plan_key            VARCHAR(20) NOT NULL,
+    avg_session_sec     NUMERIC(10,2) DEFAULT 0,
+    avg_sessions_per_day NUMERIC(6,2) DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (snapshot_date, plan_key)
+);
+
+-- 6. User segmentation snapshot
+--     (đã có dw.agg_daily_user_segment, mart add thêm avg stats per segment)
+CREATE TABLE dm_user_analytics.ua_segment_stats (
+    snapshot_date       DATE        NOT NULL,
+    segment             VARCHAR(50) NOT NULL,
+    user_count          INTEGER     DEFAULT 0,
+    pct_total           NUMERIC(5,2) DEFAULT 0,
+    avg_plays_per_day   NUMERIC(6,2) DEFAULT 0,
+    avg_listen_hours    NUMERIC(6,2) DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (snapshot_date, segment)
+);

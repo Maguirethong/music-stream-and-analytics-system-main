@@ -1,0 +1,18 @@
+TRUNCATE TABLE
+    ad_impressions,
+    ads,
+    playlist_songs,
+    playlists,
+    follows,
+    likes,
+    play_history,
+    payments,
+    subscriptions,
+    song_genres,
+    songs,
+    user_profiles,
+    users,
+    albums,
+    artists,
+    genres
+RESTART IDENTITY CASCADE;

@@ -1,0 +1,4 @@
+{"timestamp":"2026-06-09T08:54:28.305401Z","level":"info","event":"DAG bundles loaded: dags-folder","logger":"airflow.dag_processing.bundles.manager.DagBundlesManager","filename":"manager.py","lineno":209}
+{"timestamp":"2026-06-09T08:54:28.310679Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/test.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":469}
+{"timestamp":"2026-06-09T08:54:28.777285Z","level":"info","event":"Executing: \n        DROP TABLE IF EXISTS test_table;\n            ","logger":"airflow.task.operators.airflow.providers.common.sql.operators.sql.SQLExecuteQueryOperator","filename":"sql.py","lineno":410}
+{"timestamp":"2026-06-09T08:54:28.867831Z","level":"info","event":"Running statement: \n        DROP TABLE IF EXISTS test_table;\n            , parameters: None","logger":"airflow.task.hooks.airflow.providers.postgres.hooks.postgres.PostgresHook","filename":"sql.py","lineno":861}

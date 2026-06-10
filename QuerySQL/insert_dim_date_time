@@ -1,0 +1,71 @@
+INSERT INTO dw.dim_date (
+    date_id,
+    full_date,
+    day,
+    month,
+    year,
+    quarter,
+    week_of_year,
+    day_of_week,
+    day_name,
+    month_name,
+    is_weekend,
+    is_holiday
+)
+SELECT
+    TO_CHAR(d::DATE, 'YYYYMMDD')::INTEGER AS date_id,
+    d::DATE AS full_date,
+    EXTRACT(DAY FROM d)::INTEGER AS day,
+    EXTRACT(MONTH FROM d)::INTEGER AS month,
+    EXTRACT(YEAR FROM d)::INTEGER AS year,
+    EXTRACT(QUARTER FROM d)::INTEGER AS quarter,
+    EXTRACT(WEEK FROM d)::INTEGER AS week_of_year,
+    EXTRACT(DOW FROM d)::INTEGER AS day_of_week, -- 0=Sunday, 6=Saturday
+    TRIM(TO_CHAR(d, 'Day')) AS day_name,
+    TRIM(TO_CHAR(d, 'Month')) AS month_name,
+    CASE 
+        WHEN EXTRACT(DOW FROM d) IN (0, 6) THEN TRUE 
+        ELSE FALSE 
+    END AS is_weekend,
+    FALSE AS is_holiday
+FROM generate_series(
+    '2020-01-01'::DATE,
+    '2030-12-31'::DATE,
+    INTERVAL '1 day'
+) AS d
+ON CONFLICT (date_id) DO UPDATE SET
+    full_date = EXCLUDED.full_date,
+    day = EXCLUDED.day,
+    month = EXCLUDED.month,
+    year = EXCLUDED.year,
+    quarter = EXCLUDED.quarter,
+    week_of_year = EXCLUDED.week_of_year,
+    day_of_week = EXCLUDED.day_of_week,
+    day_name = EXCLUDED.day_name,
+    month_name = EXCLUDED.month_name,
+    is_weekend = EXCLUDED.is_weekend,
+    is_holiday = EXCLUDED.is_holiday;
+
+
+
+INSERT INTO dw.dim_time (
+    time_id,
+    hour,
+    time_label,
+    period_of_day
+)
+SELECT
+    h AS time_id,
+    h AS hour,
+    LPAD(h::TEXT, 2, '0') || ':00' AS time_label,
+    CASE
+        WHEN h BETWEEN 5 AND 11 THEN 'morning'
+        WHEN h BETWEEN 12 AND 17 THEN 'afternoon'
+        WHEN h BETWEEN 18 AND 21 THEN 'evening'
+        ELSE 'night'
+    END AS period_of_day
+FROM generate_series(0, 23) AS h
+ON CONFLICT (time_id) DO UPDATE SET
+    hour = EXCLUDED.hour,
+    time_label = EXCLUDED.time_label,
+    period_of_day = EXCLUDED.period_of_day;

@@ -1,0 +1,40 @@
+-- C. ADMIN OVERVIEW MART  (#23)
+-- 1. KPI snapshot hàng ngày (cho 4 KPI cards + biểu đồ cột lượt nghe)
+CREATE TABLE dm_admin.admin_daily_kpi (
+    kpi_date            DATE        PRIMARY KEY,
+    -- Users
+    total_users         INTEGER     DEFAULT 0,
+    free_users          INTEGER     DEFAULT 0,
+    premium_users       INTEGER     DEFAULT 0,
+    new_users_today     INTEGER     DEFAULT 0,
+    new_users_week      INTEGER     DEFAULT 0,
+    -- Content
+    total_songs         INTEGER     DEFAULT 0,
+    total_albums        INTEGER     DEFAULT 0,
+    total_artists       INTEGER     DEFAULT 0,
+    -- Plays
+    plays_today         INTEGER     DEFAULT 0,
+    plays_this_week     INTEGER     DEFAULT 0,
+    plays_this_month    INTEGER     DEFAULT 0,
+    -- Revenue
+    revenue_this_month  NUMERIC(12,2) DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW()
+);
+
+-- C2. User mới đăng ký theo tháng 
+CREATE TABLE dm_admin.admin_monthly_new_users (
+    year_month          CHAR(7)     PRIMARY KEY,
+    new_users           INTEGER     DEFAULT 0,
+    new_free            INTEGER     DEFAULT 0,
+    new_premium         INTEGER     DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW()
+);
+
+-- C3. Lượt nghe theo tháng 
+CREATE TABLE dm_admin.admin_monthly_plays (
+    year_month          CHAR(7)     PRIMARY KEY,
+    play_count          INTEGER     DEFAULT 0,
+    unique_listeners    INTEGER     DEFAULT 0,
+    total_listen_sec    BIGINT      DEFAULT 0,
+    refreshed_at        TIMESTAMP   DEFAULT NOW()
+);

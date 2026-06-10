@@ -1,0 +1,15 @@
+SELECT * from genres;
+
+SELECT * from ads;
+
+SELECT * from albums;
+
+SELECT * from dw.dim_date;
+
+SELECT * from dw.dim_time;
+
+SELECT * from dw.dim_song;
+
+SELECT * from songs;
+
+SELECT * from dw.dim_user;

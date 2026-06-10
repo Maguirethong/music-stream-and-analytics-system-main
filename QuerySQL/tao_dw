@@ -1,0 +1,232 @@
+create table dw.dim_date(
+	date_id         	INTEGER PRIMARY KEY,  -- YYYYMMDD
+	full_date           DATE UNIQUE NOT NULL,
+	day                 INTEGER,
+	month               INTEGER,
+	year                INTEGER,
+	quarter             INTEGER,
+	week_of_year        INTEGER,
+	day_of_week         INTEGER,          -- 0=Chủ nhật, 6=Thứ 7
+	day_name            VARCHAR(20),      -- Monday, Tuesday...
+	month_name          VARCHAR(20),      -- January...
+	is_weekend          BOOLEAN,
+	is_holiday          BOOLEAN DEFAULT false
+);
+-- Giờ trong ngày (0–23)
+CREATE TABLE dw.dim_time (
+    time_id         SMALLINT PRIMARY KEY,  -- 0..23
+    hour            SMALLINT,
+    time_label      VARCHAR(10),           -- "08:00", "14:00"
+    period_of_day   VARCHAR(20)            -- morning/afternoon/evening/night
+);
+
+-- User (SCD Type 1 — ghi đè khi có thay đổi)
+CREATE TABLE dw.dim_user (
+    user_id         INTEGER PRIMARY KEY,
+    email           VARCHAR(255),
+    display_name    VARCHAR(100),
+    role            VARCHAR(20),
+    plan            VARCHAR(20),
+    is_active       BOOLEAN,
+    country         VARCHAR(100),
+    gender          VARCHAR(20),
+    age_group       VARCHAR(20),   -- "18-24", "25-34", ...
+    registered_date DATE,
+    dw_updated_at   TIMESTAMP DEFAULT NOW()
+);
+
+-- Bài hát
+CREATE TABLE dw.dim_song (
+    song_id         INTEGER PRIMARY KEY,
+    title           VARCHAR(255),
+    artist_id       INTEGER,
+    artist_name     VARCHAR(255),
+    album_id        INTEGER,
+    album_title     VARCHAR(255),
+    genre_id        INTEGER,
+    genre_name      VARCHAR(100),
+    duration        INTEGER,
+    language        VARCHAR(20),
+    mood            VARCHAR(50),
+    release_date    DATE,
+    is_active       BOOLEAN,
+    dw_updated_at   TIMESTAMP DEFAULT NOW()
+);
+
+-- Nghệ sĩ
+CREATE TABLE dw.dim_artist (
+    artist_id       INTEGER PRIMARY KEY,
+    name            VARCHAR(255),
+    country         VARCHAR(100),
+    is_active       BOOLEAN,
+    dw_updated_at   TIMESTAMP DEFAULT NOW()
+);
+
+-- Album
+CREATE TABLE dw.dim_album (
+    album_id        INTEGER PRIMARY KEY,
+    title           VARCHAR(255),
+    artist_id       INTEGER,
+    artist_name     VARCHAR(255),
+    release_date    DATE,
+    total_tracks    INTEGER,
+    dw_updated_at   TIMESTAMP DEFAULT NOW()
+);
+
+-- Genre
+CREATE TABLE dw.dim_genre (
+    genre_id        INTEGER PRIMARY KEY,
+    name            VARCHAR(100),
+    dw_updated_at   TIMESTAMP DEFAULT NOW()
+);
+
+-- Gói subscription
+CREATE TABLE dw.dim_plan (
+    plan_key        VARCHAR(20) PRIMARY KEY,  -- 'free', 'premium'
+    plan_label      VARCHAR(50),
+    is_paid         BOOLEAN
+);
+
+
+-- Fact lượt nghe (grain: 1 row = 1 lần play)
+CREATE TABLE dw.fact_play (
+    play_id             BIGINT PRIMARY KEY,
+    date_id             INTEGER REFERENCES dw.dim_date(date_id),
+    time_id             SMALLINT REFERENCES dw.dim_time(time_id),
+    user_id             INTEGER REFERENCES dw.dim_user(user_id),
+    song_id             INTEGER REFERENCES dw.dim_song(song_id),
+    artist_id           INTEGER REFERENCES dw.dim_artist(artist_id),
+    album_id            INTEGER REFERENCES dw.dim_album(album_id),
+    genre_id            INTEGER REFERENCES dw.dim_genre(genre_id),
+    plan_key            VARCHAR(20) REFERENCES dw.dim_plan(plan_key),
+    duration_played     INTEGER,
+    song_duration       INTEGER,
+    completion_rate     NUMERIC(5,2),
+    is_completed        BOOLEAN,
+    is_skipped          BOOLEAN,
+    source              VARCHAR(50),
+    device_type         VARCHAR(50)
+);
+
+CREATE INDEX idx_fact_play_date_id
+ON dw.fact_play(date_id);
+
+CREATE INDEX idx_fact_play_time_id
+ON dw.fact_play(time_id);
+
+CREATE INDEX idx_fact_play_user_id
+ON dw.fact_play(user_id);
+
+CREATE INDEX idx_fact_play_song_id
+ON dw.fact_play(song_id);
+
+CREATE INDEX idx_fact_play_artist_id
+ON dw.fact_play(artist_id);
+
+CREATE INDEX idx_fact_play_album_id
+ON dw.fact_play(album_id);
+
+CREATE INDEX idx_fact_play_genre_id
+ON dw.fact_play(genre_id);
+
+CREATE INDEX idx_fact_play_plan_key
+ON dw.fact_play(plan_key);
+
+-- Fact like
+CREATE TABLE dw.fact_like (
+    like_id             BIGINT PRIMARY KEY,
+    date_id             INTEGER REFERENCES dw.dim_date(date_id),
+    user_id             INTEGER REFERENCES dw.dim_user(user_id),
+    song_id             INTEGER REFERENCES dw.dim_song(song_id),
+    artist_id           INTEGER,
+    genre_id            INTEGER,
+    plan_key            VARCHAR(20)
+);
+
+-- Fact follow nghệ sĩ
+CREATE TABLE dw.fact_follow (
+    follow_id           BIGINT PRIMARY KEY,
+    date_id             INTEGER REFERENCES dw.dim_date(date_id),
+    user_id             INTEGER REFERENCES dw.dim_user(user_id),
+    artist_id           INTEGER REFERENCES dw.dim_artist(artist_id),
+    plan_key            VARCHAR(20)
+);
+
+-- Fact thanh toán / nâng cấp premium
+CREATE TABLE dw.fact_payment (
+    payment_id          BIGINT PRIMARY KEY,
+    date_id             INTEGER REFERENCES dw.dim_date(date_id),
+    user_id             INTEGER REFERENCES dw.dim_user(user_id),
+    plan_key            VARCHAR(20),
+    amount              NUMERIC(10,2),
+    currency            VARCHAR(10),
+    duration_days       INTEGER,
+    status              VARCHAR(20)
+);
+
+
+
+--ARG: TRANH QUERY TRUC TIEP TU BANG LON, NHANH HON
+-- Lượt nghe theo ngày x bài hát (cho Top songs, trending)
+CREATE TABLE dw.agg_daily_song_plays (
+    date_id         INTEGER,
+    song_id         INTEGER,
+    artist_id       INTEGER,
+    genre_id        INTEGER,
+    play_count      INTEGER,
+    unique_users    INTEGER,
+    total_duration  BIGINT,
+    avg_completion  NUMERIC(5,2),
+    PRIMARY KEY (date_id, song_id)
+);
+
+-- Lượt nghe theo ngày x user (cho User Analytics, DAU)
+CREATE TABLE dw.agg_daily_user_activity (
+    date_id             INTEGER,
+    user_id             INTEGER,
+    plan_key            VARCHAR(20),
+    play_count          INTEGER,
+    unique_songs        INTEGER,
+    total_duration      INTEGER,   -- giây
+    session_count       INTEGER,   -- số phiên nghe (gap > 30 phút = phiên mới)
+    avg_session_length  NUMERIC(8,2),
+    PRIMARY KEY (date_id, user_id)
+);
+
+-- Lượt nghe theo tháng x genre (cho pie chart thể loại, YoY)
+CREATE TABLE dw.agg_monthly_genre_plays (
+    year_month      CHAR(7),       -- "2024-03"
+    genre_id        INTEGER,
+    genre_name      VARCHAR(100),
+    play_count      INTEGER,
+    unique_users    INTEGER,
+    PRIMARY KEY (year_month, genre_id)
+);
+
+-- Doanh thu theo tháng (cho Revenue Analytics)
+CREATE TABLE dw.agg_monthly_revenue (
+    year_month      CHAR(7),
+    plan_key        VARCHAR(20),
+    payment_count   INTEGER,
+    total_amount    NUMERIC(12,2),
+    unique_users    INTEGER,
+    PRIMARY KEY (year_month, plan_key)
+);
+
+-- Heatmap nghe theo giờ x ngày trong tuần
+CREATE TABLE dw.agg_hourly_dow_plays (
+    day_of_week     SMALLINT,      -- 1=Mon..7=Sun
+    hour            SMALLINT,      -- 0..23
+    play_count      BIGINT,
+    unique_users    INTEGER,
+    PRIMARY KEY (day_of_week, hour)
+);
+
+-- Snapshot user segment theo ngày (cho User Segmentation)
+CREATE TABLE dw.agg_daily_user_segment (
+    snapshot_date   DATE,
+    segment         VARCHAR(50),   -- heavy/regular/casual/at_risk/churned
+    user_count      INTEGER,
+    pct_total       NUMERIC(5,2),
+    PRIMARY KEY (snapshot_date, segment)
+);

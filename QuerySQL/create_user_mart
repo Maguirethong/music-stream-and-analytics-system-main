@@ -1,0 +1,60 @@
+-- USER MART  
+-- 1. Thống kê tổng hợp theo tháng của từng user
+
+CREATE TABLE dm_user.user_monthly_stats (
+    user_id             INTEGER     NOT NULL,
+    year_month          CHAR(7)     NOT NULL,   -- 'YYYY-MM'
+    -- Số liệu tổng
+    total_plays         INTEGER     DEFAULT 0,
+    unique_songs        INTEGER     DEFAULT 0,
+    total_listen_sec    BIGINT      DEFAULT 0,  
+    total_likes         INTEGER     DEFAULT 0,
+    total_playlists     INTEGER     DEFAULT 0,
+    -- Top genre 
+    top_genre_id        INTEGER,
+    top_genre_name      VARCHAR(100),
+    -- Percentile so với cộng đồng (0-100)
+    -- "Bạn nghe nhiều hơn X% người dùng tháng này"
+    listen_pct_rank     NUMERIC(5,2) DEFAULT 0,
+    -- Metadata
+    refreshed_at        TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (user_id, year_month)
+);
+
+-- 2. Top 5 nghệ sĩ của user theo tháng / năm
+CREATE TABLE dm_user.user_top_artists (
+    user_id         INTEGER     NOT NULL,
+    period_type     VARCHAR(10) NOT NULL,  -- 'month' | 'year'
+    period_value    VARCHAR(7)  NOT NULL,  -- 'YYYY-MM' hoặc 'YYYY'
+    rank            SMALLINT    NOT NULL,  -- 1..5
+    artist_id       INTEGER     NOT NULL,
+    artist_name     VARCHAR(255),
+    play_count      INTEGER     DEFAULT 0,
+    total_sec       BIGINT      DEFAULT 0,
+    refreshed_at    TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (user_id, period_type, period_value, rank)
+);
+
+-- 3. Top 5 bài hát của user theo tháng / năm
+CREATE TABLE dm_user.user_top_songs (
+    user_id         INTEGER     NOT NULL,
+    period_type     VARCHAR(10) NOT NULL,
+    period_value    VARCHAR(7)  NOT NULL,
+    rank            SMALLINT    NOT NULL,
+    song_id         INTEGER     NOT NULL,
+    song_title      VARCHAR(255),
+    artist_name     VARCHAR(255),
+    play_count      INTEGER     DEFAULT 0,
+    refreshed_at    TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (user_id, period_type, period_value, rank)
+);
+
+-- 4. Lượt nghe theo từng ngày trong tháng
+CREATE TABLE dm_user.user_daily_listen (
+    user_id         INTEGER     NOT NULL,
+    listen_date     DATE        NOT NULL,
+    play_count      INTEGER     DEFAULT 0,
+    total_sec       INTEGER     DEFAULT 0,
+    refreshed_at    TIMESTAMP   DEFAULT NOW(),
+    PRIMARY KEY (user_id, listen_date)
+);
